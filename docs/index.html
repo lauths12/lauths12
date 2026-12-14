@@ -42,7 +42,7 @@ const sMoon=sprite(["  ▄▄█▀▀"," ██▀   "," ██▄   ","  ▀�
 const sBird=[sprite(["     ▄","▄▄▄██▀▀▀","   ▀    "]),sprite(["        ","▄▄▄██▄▄▄","   ▄█   "])];
 function draw(s,x,y,col,sc=1){ctx.fillStyle=col;const w=CWU*sc,h=RH/2*sc;for(const[a,b,c,d]of s.px)ctx.fillRect(x+a*w,y+b*h,c*w+.4,d*h+.4)}
 const SCL=.68,DH=11*RH*SCL,DW=sBody.w*CWU*SCL; // tamaño del dino
-const sDuck=sprite(["                   ▄████████▄","▄▄                 ██▄████████","████▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄███████████"," ▀█████████████████████▄▄▄▄","   ▀██████████████▀ ▀"]);
+const sDuck=sprite(["             ▄████████▄","▄▄           ██▄████████","████▄▄▄▄▄▄▄▄▄███████████"," ▀███████████████▄▄▄▄","   ▀█████████▀ ▀"]);
 const sFat=sprite(["           ▄████████▄","           ██▄████████","           ███████████","           ██████▄▄▄▄","  █      ▄██████","  ██▄  ▄█████████▄","  █████████████▄ ▀","   ▀████████████","     ▀█████████▀"]);
 const sFatDuck=sprite(["                 ▄█████████▄","▄▄             ▄▄██▄█████████","███████████████████████████████"," ▀███████████████████▀▀▀▀▀▀▀▀","   ▀█████████████████▀"]);
 const sDLegA=sprite(["     ██▀   ▀██"]),sDLegB=sprite(["     ▀██   ██▀"]);
@@ -100,7 +100,7 @@ function spawn(){if(score>40&&Math.random()<.4){const r=Math.random(),ph=Math.ra
   if(score>150&&Math.random()<.3){const s2=sCac[1];obs.push({s:s2,x:W+10+s.w*CWU*SCL+6,w:s2.w*CWU*SCL,h:s2.h*RH/2*SCL})}}
  spawnIn=640+Math.random()*Math.max(220,900-(speed-440)*1.2)}
 
-function capBox(){const low=dino.duck&&!dino.air,ox=low?dino.x+8*CWU*SCL:dino.x,oy=low?G-DKH:dino.y;return world!=='desert'?{x:ox+19,y:oy-8,w:50,h:16}:{x:ox+31,y:oy-12,w:41,h:14}}
+function capBox(){const low=dino.duck&&!dino.air,ox=low?dino.x+2*CWU*SCL:dino.x,oy=low?G-DKH:dino.y;return world!=='desert'?{x:ox+19,y:oy-8,w:50,h:16}:{x:ox+31,y:oy-12,w:41,h:14}}
 function box(){const f=dino.fat?1.08:1;return dino.duck&&!dino.air?{x:dino.x+6,y:G-DKH+3,w:DKW*.86*f,h:DKH-3}:{x:dino.x+12,y:dino.y+3,w:DW*.62*f,h:DH-6}}
 function hit(o){if(o.hole){if(dino.air)return false;const fx=dino.duck?dino.x+DKW*.16:dino.x+DW*.27,fw=dino.duck?DKW*.28:DW*.3;return fx<o.x+o.w-8&&fx+fw>o.x+8}
  const ov=(d,r)=>d.x<r.x+r.w&&d.x+d.w>r.x&&d.y<r.y+r.h&&d.y+d.h>r.y;
@@ -265,7 +265,7 @@ function render(now){
   draw(sBody,fx,G-DH,'#c792ff',SCL);draw(sLegJ,fx,G-DH+9*RH*SCL,'#c792ff',SCL);ctx.restore();
   for(const[a,f]of[[crash.cap,hw],[crash.sp,specs]]){if(!a)continue;ctx.save();const ox=crash.fx+20+a.x,oy=crash.fy+a.y,px=ox+70*SCL,py=oy+4;ctx.translate(px,py);ctx.rotate(a.r);ctx.translate(-px,-py);f(ox,oy);ctx.restore()}
  }else if(dino.duck&&!dino.air){const y=G-DKH;draw(sDuck,dino.x,y,'#c792ff',SCL);draw((now/90|0)%2?sDLegA:sDLegB,dino.x,y+5*RH*SCL,'#c792ff',SCL);ctx.restore();
-  const ax=dino.x+8*CWU*SCL;if(dino.specs)specs(ax,y);if(dino.cap){if(world==='desert')cap(ax,y);else{ctx.save();ctx.translate(ax+44,y);ctx.rotate(-.2);ctx.translate(-(ax+44),-y);hat(ax-4,y-8);ctx.restore()}}
+  const ax=dino.x+2*CWU*SCL;if(dino.specs)specs(ax,y);if(dino.cap){if(world==='desert')cap(ax,y);else{ctx.save();ctx.translate(ax+44,y);ctx.rotate(-.2);ctx.translate(-(ax+44),-y);hat(ax-4,y-8);ctx.restore()}}
  }else{const legs=dino.air?sLegJ:((now/90|0)%2?sLegA:sLegB);draw(dino.fat?sFat:sBody,dino.x,dino.y,'#c792ff',SCL);draw(legs,dino.x,dino.y+9*RH*SCL,'#c792ff',SCL);ctx.restore();
   if(dino.cap)hw(dino.x,dino.y);if(dino.specs)specs(dino.x,dino.y)}
  if(st==='bus'){drawTrip();for(const f of flyers){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.r);if(f.k==='hat')hat(-44,-1);else specs(-40,-6);ctx.restore()}}

@@ -1,4 +1,4 @@
-<a href="https://lauths12.github.io/lauths12/" title="Click to play"><img src="./dino.svg" alt="ASCII dino runner - click to play" width="100%"></a>
+<a href="https://lauths12.github.io/lauths12/" title="Click to play"><img src="./dino-bogota.svg" alt="ASCII dino runner - click to play" width="100%"></a>
 <h1 align="center">Hi, I'm Laura</h1>
 <h3 align="left">Software Engineer · M.Sc. in Systems and Computing Engineering</h3>
 <p align="left">
