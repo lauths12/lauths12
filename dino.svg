@@ -160,6 +160,6 @@ text{font-family:'JetBrains Mono','Fira Code',Consolas,Menlo,'DejaVu Sans Mono',
 <text x="802.4" y="56" class="txt" font-size="14" style="opacity:0;animation:d1 100.0s step-end 70.00s infinite">7</text>
 <text x="802.4" y="56" class="txt" font-size="14" style="opacity:0;animation:d1 100.0s step-end 80.00s infinite">8</text>
 <text x="802.4" y="56" class="txt" font-size="14" style="opacity:0;animation:d1 100.0s step-end 90.00s infinite">9</text>
-<text x="300" y="56" class="neo" font-size="13">PRESS SPACE TO DEPLOY<tspan style="animation:blink 1s infinite"> _</tspan></text>
+<text x="300" y="56" class="neo" font-size="13">PRESS CLICK TO DEPLOY<tspan style="animation:blink 1s infinite"> _</tspan></text>
 <rect x="1" y="31" width="858" height="198" fill="url(#scan)" opacity=".5"/>
 </svg>
