@@ -1,4 +1,4 @@
-# Genera el panel de stats animado (stats.svg)
+# Genera la serpiente de contribuciones y el panel de stats animado (stats.svg)
 name: Actualizar perfil
 
 on:
@@ -17,11 +17,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: Platane/snk@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          github_token: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          outputs: |
+            dist/github-snake.svg?color_snake=#7c3aed&color_dots=#ede9fe,#d8b4fe,#c084fc,#a855f7,#7e22ce
+            dist/github-snake-dark.svg?palette=github-dark&color_snake=#e9d5ff&color_dots=#1c1233,#4c1d95,#7c3aed,#a855f7,#d8b4fe
+
       - name: Panel de stats animado
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
         run: |
-          python3 .github/scripts/stats.py ${{ github.repository_owner }} dist/stats.svg
+          python3 .github/scripts/stats.py ${{ github.repository_owner }} /tmp/stats.svg
+          sudo cp /tmp/stats.svg dist/stats.svg
 
       - uses: crazy-max/ghaction-github-pages@v4
         with:
