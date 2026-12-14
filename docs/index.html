@@ -76,7 +76,7 @@ function reset(){st='ready';world='desert';ufo=null;fade=0;banner=null;dino={x:7
 reset();
 
 function jump(){if(st==='ready'){st='run';t0=performance.now()}
- if(st==='run'&&!dino.air){dino.vy=-560;dino.air=true}
+ if(st==='run'&&!dino.air){dino.vy=-505;dino.air=true}
  if(st==='over'&&crash&&crash.t>1300){reset();st='run'}}
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();jump()}
  if(e.code==='ArrowDown'||e.code==='KeyS'){e.preventDefault();down=true;if(st==='ready'){st='run'}}});
@@ -88,9 +88,8 @@ addEventListener('keyup',e=>{if(e.code==='ArrowDown'||e.code==='KeyS')down=false
 cv.addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 
 function spawn(){if(score>40&&Math.random()<.4){const r=Math.random(),ph=Math.random()*6,B=(y,k=1)=>obs.push({bird:true,x:W+10,y,by:y,ph,w:BW*k,h:BH*k,k});
-  if(r<.35)B(G-6-BH);
-  else if(r<.68)B(G-44-BH);
-  else B(G-44-BH*1.9,1.9)}
+  if(r<.45)B(G-6-BH);
+  else B(G-44-BH);}
  else if(world==='bogota'){obs.push({bus:true,x:W+10,w:96,h:30})}
  else if(world==='ibague'){const w=32+Math.random()*10;obs.push({rock:true,x:W+10,w,h:22+Math.random()*5})}
  else{const s=sCac[Math.random()*3|0];obs.push({s,x:W+10,w:s.w*CWU*SCL,h:s.h*RH/2*SCL});
