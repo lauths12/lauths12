@@ -88,10 +88,12 @@ function spawn(){if(score>40&&Math.random()<.4){const r=Math.random(),ph=Math.ra
   if(score>150&&Math.random()<.3){const s2=sCac[1];obs.push({s:s2,x:W+10+s.w*CWU*SCL+6,w:s2.w*CWU*SCL,h:s2.h*RH/2*SCL})}}
  spawnIn=640+Math.random()*Math.max(220,900-(speed-440)*1.2)}
 
+function capBox(){const low=dino.duck&&!dino.air,ox=low?dino.x+6*CWU*SCL:dino.x,oy=low?G-DKH:dino.y;return{x:ox+31,y:oy-12,w:41,h:14}}
 function box(){return dino.duck&&!dino.air?{x:dino.x+6,y:G-DKH+3,w:DKW*.86,h:DKH-3}:{x:dino.x+12,y:dino.y+6,w:DW*.62,h:DH-9}}
 function hit(o){if(o.hole){if(dino.air)return false;const fx=dino.duck?dino.x+DKW*.16:dino.x+DW*.27,fw=dino.duck?DKW*.28:DW*.3;return fx<o.x+o.w-8&&fx+fw>o.x+8}
+ const ov=(d,r)=>d.x<r.x+r.w&&d.x+d.w>r.x&&d.y<r.y+r.h&&d.y+d.h>r.y;
  const d=box(),r=o.bird?{x:o.x+4,y:o.y+4,w:o.w-8,h:o.h-8}:{x:o.x+4,y:G-o.h+4,w:o.w-8,h:o.h-4};
- return d.x<r.x+r.w&&d.x+d.w>r.x&&d.y<r.y+r.h&&d.y+d.h>r.y}
+ return ov(d,r)||(o.bird&&dino.cap&&ov(capBox(),r))}
 
 let last=performance.now();
 function loop(now){const dt=Math.min(40,now-last);last=now;const s=dt/1000;
