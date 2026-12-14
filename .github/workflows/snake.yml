@@ -28,7 +28,9 @@ jobs:
       - name: Panel de stats animado
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-        run: python3 .github/scripts/stats.py ${{ github.repository_owner }} dist/stats.svg
+        run: |
+          python3 .github/scripts/stats.py ${{ github.repository_owner }} /tmp/stats.svg
+          sudo cp /tmp/stats.svg dist/stats.svg
 
       - uses: crazy-max/ghaction-github-pages@v4
         with:
