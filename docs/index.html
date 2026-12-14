@@ -61,8 +61,10 @@ let hi=0;try{hi=+localStorage.getItem('dino-hi')||0}catch(e){}
 const stars=Array.from({length:40},()=>({x:Math.random()*W,y:24+Math.random()*120,p:Math.random()*6,c:'·*+.'[Math.random()*4|0]}));
 const clouds=[{x:420,y:70},{x:780,y:110},{x:1150,y:60}];
 let st,dino,obs,speed,score,t0,groundX,spawnIn,crash,bird;
-let crash_by='cactus',down=false,thieves=[],msg=null;
-function reset(){st='ready';dino={x:70,y:G-DH,vy:0,air:false,duck:false,cap:true};thieves=[];msg=null;obs=[];speed=440;score=0;groundX=0;spawnIn=700;crash=null;bird={x:W+300,f:0}}
+let crash_by='cactus',down=false,thieves=[],msg=null,world='desert',ufo=null,fade=0,banner=null;
+const UFO_AT=600;
+const city=[];{let x=0;while(x<1400){const w=22+Math.random()*34,h=18+Math.random()*58;const win=[];for(let yy=6;yy<h-4;yy+=8)for(let xx=4;xx<w-4;xx+=7)if(Math.random()<.35)win.push([xx,yy]);city.push({x,w,h,win});x+=w+3+Math.random()*10}}
+function reset(){st='ready';world='desert';ufo=null;fade=0;banner=null;dino={x:70,y:G-DH,vy:0,air:false,duck:false,cap:true};thieves=[];msg=null;obs=[];speed=440;score=0;groundX=0;spawnIn=700;crash=null;bird={x:W+300,f:0}}
 reset();
 
 function jump(){if(st==='ready'){st='run';t0=performance.now()}
@@ -81,12 +83,14 @@ function spawn(){if(score>40&&Math.random()<.4){const r=Math.random(),ph=Math.ra
   if(r<.35)B(G-6-BH);
   else if(r<.68)B(G-30-BH);
   else{B(G-30-BH);B(G-30-2*BH-14)}}
+ else if(world==='bogota'){obs.push({hole:true,x:W+10,w:34+Math.random()*32})}
  else{const s=sCac[Math.random()*3|0];obs.push({s,x:W+10,w:s.w*CWU*SCL,h:s.h*RH/2*SCL});
   if(score>150&&Math.random()<.3){const s2=sCac[1];obs.push({s:s2,x:W+10+s.w*CWU*SCL+6,w:s2.w*CWU*SCL,h:s2.h*RH/2*SCL})}}
  spawnIn=640+Math.random()*Math.max(220,900-(speed-440)*1.2)}
 
 function box(){return dino.duck&&!dino.air?{x:dino.x+6,y:G-DKH+3,w:DKW*.86,h:DKH-3}:{x:dino.x+12,y:dino.y+6,w:DW*.62,h:DH-9}}
-function hit(o){const d=box(),r=o.bird?{x:o.x+4,y:o.y+4,w:o.w-8,h:o.h-8}:{x:o.x+4,y:G-o.h+4,w:o.w-8,h:o.h-4};
+function hit(o){if(o.hole){if(dino.air)return false;const fx=dino.duck?dino.x+DKW*.16:dino.x+DW*.27,fw=dino.duck?DKW*.28:DW*.3;return fx<o.x+o.w-8&&fx+fw>o.x+8}
+ const d=box(),r=o.bird?{x:o.x+4,y:o.y+4,w:o.w-8,h:o.h-8}:{x:o.x+4,y:G-o.h+4,w:o.w-8,h:o.h-4};
  return d.x<r.x+r.w&&d.x+d.w>r.x&&d.y<r.y+r.h&&d.y+d.h>r.y}
 
 let last=performance.now();
@@ -94,32 +98,81 @@ function loop(now){const dt=Math.min(40,now-last);last=now;const s=dt/1000;
  if(st==='run'){speed=Math.min(980,speed+17*s);score+=speed*s/12;groundX=(groundX+speed*s)%420;
   dino.duck=down;dino.vy+=(down&&dino.air?4600:2050)*s;dino.y+=dino.vy*s;if(dino.y>=G-DH){dino.y=G-DH;dino.vy=0;dino.air=false}
   spawnIn-=dt;if(spawnIn<=0)spawn();
+  if(world==='desert'&&score>=UFO_AT){st='ufo';ufo={t:0,x:W+90,y:-40};obs=[];thieves=[];msg=null;dino.duck=false;dino.y=G-DH;dino.vy=0;dino.air=false}
   for(const o of obs){o.x-=(o.bird?speed+50:speed)*s;if(o.bird)o.y=o.by+Math.sin(now/180+o.ph)*2}
   for(const t of thieves){t.x+=t.vx*s;t.y+=t.vy*s;t.vy-=60*s}thieves=thieves.filter(t=>t.x>-80&&t.y>-60);if(msg)msg.t+=dt;obs=obs.filter(o=>o.x>-80);
   bird.x-=(speed*.45)*s;if(bird.x<-60)bird.x=W+400+Math.random()*600;
   for(const o of obs)if(hit(o)){
-   if(o.bird&&dino.cap){dino.cap=false;obs=obs.filter(x=>x!==o);thieves.push({x:o.x,y:o.y,vx:-(speed*.18),vy:-55});msg={t:0,text:'a bird stole your cap!'};break}
-   crash_by=o.bird?'bird':'cactus';st='over';const sc=Math.floor(score);if(sc>hi){hi=sc;try{localStorage.setItem('dino-hi',hi)}catch(e){}}
+   if(o.bird&&dino.cap){dino.cap=false;obs=obs.filter(x=>x!==o);thieves.push({x:o.x,y:o.y,vx:-(speed*.18),vy:-55});msg={t:0,text:(world==='bogota'?'a pigeon':'a bird')+' stole your cap!'};break}
+   crash_by=o.hole?'pothole':o.bird?(world==='bogota'?'pigeon':'bird'):'cactus';st='over';const sc=Math.floor(score);if(sc>hi){hi=sc;try{localStorage.setItem('dino-hi',hi)}catch(e){}}
    crash={t:0,cap:dino.cap?{x:0,y:0,vx:-80,vy:-260,r:0}:null,sp:{x:0,y:0,vx:70,vy:-300,r:0},fx:dino.x,fy:dino.y,by:crash_by};break}
+ }else if(st==='ufo'){const t=ufo.t+=dt,e=k=>k<0?0:k>1?1:1-(1-k)**3,cx=dino.x+DW*.5;
+  if(t<1300){const k=e(t/1300);ufo.x=W+90+(cx-W-90)*k;ufo.y=-40+(62+40)*k}
+  else if(t>=2900){const k=(t-2900)/800;ufo.x=cx+k*k*700;ufo.y=62-k*k*160}
+  if(t>1700&&t<2900){const k=e((t-1700)/1000);ufo.lift=k}
+  if(t>3300)fade=Math.min(1,(t-3300)/700);
+  if(t>4400){world='bogota';ufo=null;st='drop';dino.y=-DH-20;dino.vy=0;dino.air=true;banner={t:0};spawnIn=1300;bird.x=W+200}
+ }else if(st==='drop'){fade=Math.max(0,fade-dt/600);dino.vy+=1400*s;dino.y+=dino.vy*s;
+  if(dino.y>=G-DH){dino.y=G-DH;dino.vy=0;dino.air=false;st='run'}
  }else if(st==='over'){crash.t+=dt;for(const a of[crash.cap,crash.sp]){if(!a||a.done)continue;a.vy+=1300*s;a.x+=a.vx*s;a.y+=a.vy*s;a.r+=(a.vx>0?7:-6)*s;
    const floor=G-crash.fy-6;if(a.y>floor&&a.vy>0){a.y=floor;a.done=true;a.r=a.vx>0?Math.PI:0}}}
+ if(banner)banner.t+=dt;
  render(now);requestAnimationFrame(loop)}
 
+function bogota(now){
+ // Monserrate: cerro con el santuario arriba y el teleférico
+ ctx.fillStyle='#2a1d47';ctx.beginPath();ctx.moveTo(300,G);ctx.lineTo(420,150);ctx.lineTo(500,108);ctx.lineTo(560,86);ctx.lineTo(600,76);ctx.lineTo(640,82);ctx.lineTo(700,112);ctx.lineTo(790,150);ctx.lineTo(900,G);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#22183b';ctx.beginPath();ctx.moveTo(640,G);ctx.lineTo(760,128);ctx.lineTo(820,118);ctx.lineTo(880,140);ctx.lineTo(960,170);ctx.lineTo(960,G);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='rgba(199,146,255,.45)';ctx.lineWidth=1;ctx.setLineDash([3,4]);line(430,G-20,592,80);ctx.setLineDash([]);
+ const cb=(now/4000)%1;ctx.fillStyle='#ff8ad8';ctx.fillRect(430+(592-430)*cb-3,G-20+(80-G+20)*cb-2,6,5);
+ // santuario
+ ctx.save();ctx.shadowColor='#fde68a';ctx.shadowBlur=10;ctx.fillStyle='#f5f0ff';
+ ctx.fillRect(588,62,26,14);ctx.fillRect(584,52,7,24);ctx.fillRect(611,52,7,24);ctx.fillRect(586,48,3,4);ctx.fillRect(613,48,3,4);
+ ctx.beginPath();ctx.moveTo(588,62);ctx.lineTo(601,54);ctx.lineTo(614,62);ctx.fill();
+ ctx.fillStyle='#fde68a';ctx.fillRect(598,67,5,9);ctx.restore();
+ ctx.fillStyle='#7d6aa8';ctx.font='11px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillText('monserrate',601,40);ctx.textAlign='left';
+ // edificios de la ciudad con ventanas encendidas
+ const off=(st==='run'?groundX*0.35:0)%1400;
+ for(let k=0;k<2;k++)for(const b of city){const x=b.x-off+k*1400;if(x>W||x+b.w<0)continue;
+  ctx.fillStyle='#1a1230';ctx.fillRect(x,G-b.h,b.w,b.h);ctx.fillStyle='rgba(253,230,138,.75)';for(const[a,c]of b.win)ctx.fillRect(x+a,G-b.h+c,3,3)}
+}
+function drawUfo(now){const x=ufo.x,y=ufo.y,t=ufo.t;
+ if(t>1300&&t<2900){const a=.18+.08*Math.sin(now/60);const g=ctx.createLinearGradient(0,y,0,G);g.addColorStop(0,'rgba(240,171,252,'+(a+.15)+')');g.addColorStop(1,'rgba(240,171,252,'+a*.4+')');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-16,y+10);ctx.lineTo(x+16,y+10);ctx.lineTo(x+62,G);ctx.lineTo(x-62,G);ctx.closePath();ctx.fill()}
+ ctx.save();ctx.shadowColor='#c792ff';ctx.shadowBlur=14;
+ ctx.fillStyle='rgba(233,213,255,.85)';ctx.beginPath();ctx.ellipse(x,y-4,20,15,0,Math.PI,0);ctx.fill();
+ ctx.fillStyle='#8b5cf6';ctx.beginPath();ctx.ellipse(x,y+2,50,11,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#6d28d9';ctx.beginPath();ctx.ellipse(x,y+6,30,5,0,0,Math.PI);ctx.fill();ctx.restore();
+ const cols=['#ff8ad8','#fde68a','#5eead4'];for(let i=0;i<6;i++){ctx.fillStyle=cols[((now/160|0)+i)%3];ctx.beginPath();ctx.arc(x-38+i*15.2,y+3,2.6,0,Math.PI*2);ctx.fill()}}
+function hole(o){ctx.fillStyle='#120b22';ctx.fillRect(o.x,G-2,o.w,5);
+ ctx.fillStyle='#07040d';ctx.beginPath();ctx.ellipse(o.x+o.w/2,G+3,o.w/2,8,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#7d6aa8';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(o.x+o.w/2,G+3,o.w/2,8,0,Math.PI,0);ctx.stroke();
+ ctx.fillStyle='rgba(94,234,212,.5)';ctx.fillRect(o.x+o.w*.3,G+6,o.w*.25,1.5);
+ ctx.fillStyle='#fb923c';ctx.beginPath();ctx.moveTo(o.x-8,G);ctx.lineTo(o.x-2,G);ctx.lineTo(o.x-5,G-11);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(o.x-6.5,G-6,3,2)}
 function render(now){
  ctx.fillStyle='#120b22';ctx.fillRect(0,0,W,H);
  for(const st_ of stars){ctx.globalAlpha=.25+.6*Math.abs(Math.sin(now/900+st_.p));ctx.fillStyle='#d9c8ff';ctx.font='12px monospace';ctx.fillText(st_.c,st_.x,st_.y)}
- ctx.globalAlpha=1;draw(sMoon,W-300,46,'#e9d5ff',.8);
+ ctx.globalAlpha=1;draw(sMoon,world==='bogota'?W-150:W-300,world==='bogota'?54:46,'#e9d5ff',.8);
+ if(world==='bogota')bogota(now);
  ctx.font='13px "JetBrains Mono",Consolas,monospace';ctx.fillStyle='#6f5a9a';
- for(const c of clouds){const x=((c.x-(st==='run'?now/60:0))%1300+1300)%1300-120;ctx.fillText('   .--.',x,c.y);ctx.fillText('.-(    ).',x,c.y+14);ctx.fillText('(___.__)__)',x,c.y+28)}
- draw(sBird[(now/250|0)%2],bird.x,104,'#ff8ad8',.7);
+ if(world==='desert')for(const c of clouds){const x=((c.x-(st==='run'?now/60:0))%1300+1300)%1300-120;ctx.fillText('   .--.',x,c.y);ctx.fillText('.-(    ).',x,c.y+14);ctx.fillText('(___.__)__)',x,c.y+28)}
+ draw(sBird[(now/250|0)%2],bird.x,world==='bogota'?50:104,world==='bogota'?'#b9b4cc':'#ff8ad8',.7);
  ctx.strokeStyle='#7d6aa8';ctx.lineWidth=1.5;line(0,G,W,G);
  ctx.fillStyle='#7d6aa8';ctx.font='13px monospace';const tex="  .    _     '   .      __    .   '     _   .  ";
  for(let k=-1;k<4;k++)ctx.fillText(tex,k*420-groundX,G+16);
- for(const o of obs){if(o.bird)draw(sBird[(now/140|0)%2],o.x,o.y,'#ff8ad8',BS);else draw(o.s,o.x,G-o.h,'#8b5cf6',SCL)}
- for(const t of thieves){draw(sBird[(now/110|0)%2],t.x,t.y,'#ff8ad8',BS);cap(t.x-46.2*SCL+4,t.y+BH+12)}
+ const BC=world==='bogota'?'#b9b4cc':'#ff8ad8';
+ for(const o of obs){if(o.hole)hole(o);else if(o.bird){draw(sBird[(now/140|0)%2],o.x,o.y,BC,BS);if(world==='bogota'){ctx.fillStyle='#5eead4';ctx.fillRect(o.x+BW*.42,o.y+BH*.3,4,3)}}else draw(o.s,o.x,G-o.h,'#8b5cf6',SCL)}
+ for(const t of thieves){draw(sBird[(now/110|0)%2],t.x,t.y,BC,BS);cap(t.x-46.2*SCL+4,t.y+BH+12)}
  // dino
  ctx.save();ctx.shadowColor='#c792ff';ctx.shadowBlur=8;
- if(st==='over'){const k=Math.min(1,crash.t/380),fx=crash.fx+20*k,cx=fx+DW,cy=G;
+ if(ufo)drawUfo(now);
+ if(st==='ufo'&&ufo&&ufo.lift){const k=ufo.lift,cx=dino.x+DW/2,cy=G-DH/2,ty=(ufo.y+16)-(G-DH/2);
+  ctx.translate(cx,cy+ty*k);ctx.rotate(k*6);ctx.scale(1-k*.85,1-k*.85);ctx.translate(-cx,-cy);
+  draw(sBody,dino.x,G-DH,'#c792ff',SCL);draw(sLegJ,dino.x,G-DH+9*RH*SCL,'#c792ff',SCL);ctx.shadowBlur=0;if(dino.cap)cap(dino.x,G-DH);specs(dino.x,G-DH);ctx.restore();
+ }else if(st==='over'&&crash.by==='pothole'){const sink=Math.min(DH+12,crash.t*.16);ctx.beginPath();ctx.rect(0,0,W,G+4);ctx.clip();
+  draw(sBody,crash.fx,G-DH+sink,'#c792ff',SCL);draw(sLegJ,crash.fx,G-DH+9*RH*SCL+sink,'#c792ff',SCL);ctx.restore();
+  for(const[a,f]of[[crash.cap,cap],[crash.sp,specs]]){if(!a)continue;ctx.save();const ox=crash.fx+20+a.x,oy=crash.fy+a.y,px=ox+70*SCL,py=oy+4;ctx.translate(px,py);ctx.rotate(a.r);ctx.translate(-px,-py);f(ox,oy);ctx.restore()}
+ }else if(st==='over'){const k=Math.min(1,crash.t/380),fx=crash.fx+20*k,cx=fx+DW,cy=G;
   ctx.translate(cx,cy);ctx.rotate(k*1.45);ctx.translate(-cx,-cy);
   draw(sBody,fx,G-DH,'#c792ff',SCL);draw(sLegJ,fx,G-DH+9*RH*SCL,'#c792ff',SCL);ctx.restore();
   for(const[a,f]of[[crash.cap,cap],[crash.sp,specs]]){if(!a)continue;ctx.save();const ox=crash.fx+20+a.x,oy=crash.fy+a.y,px=ox+70*SCL,py=oy+4;ctx.translate(px,py);ctx.rotate(a.r);ctx.translate(-px,-py);f(ox,oy);ctx.restore()}
@@ -128,6 +181,11 @@ function render(now){
  }else{const legs=dino.air?sLegJ:((now/90|0)%2?sLegA:sLegB);draw(sBody,dino.x,dino.y,'#c792ff',SCL);draw(legs,dino.x,dino.y+9*RH*SCL,'#c792ff',SCL);ctx.restore();
   if(dino.cap)cap(dino.x,dino.y);specs(dino.x,dino.y)}
  if(msg&&msg.t<1800&&st==='run'){ctx.textAlign='center';ctx.font='bold 15px "JetBrains Mono",Consolas,monospace';ctx.fillStyle='#ff8ad8';ctx.fillText(msg.text,W/2,64);ctx.textAlign='left'}
+ if(st==='ufo'&&ufo&&ufo.t>1300&&ufo.t<3300){ctx.textAlign='center';ctx.font='bold 15px "JetBrains Mono",Consolas,monospace';ctx.fillStyle='#5eead4';ctx.fillText(ufo.t<2900?'⚠ abduction in progress...':'✈ next stop: Bogotá, Colombia',W/2,64);ctx.textAlign='left'}
+ if(fade>0){ctx.fillStyle='rgba(7,4,13,'+fade+')';ctx.fillRect(0,0,W,H);ctx.globalAlpha=fade;ctx.textAlign='center';ctx.font='bold 18px "JetBrains Mono",Consolas,monospace';ctx.fillStyle='#c792ff';
+  ctx.fillText('teleporting to Bogotá, Colombia'+'...'.slice(0,(performance.now()/300|0)%4),W/2,H/2);ctx.globalAlpha=1;ctx.textAlign='left'}
+ if(banner&&banner.t<2800&&world==='bogota'){ctx.textAlign='center';ctx.globalAlpha=Math.min(1,(2800-banner.t)/500);ctx.font='bold 20px "JetBrains Mono",Consolas,monospace';ctx.fillStyle='#fde68a';ctx.fillText('LEVEL 2 · BOGOTÁ, COLOMBIA',W/2,72);
+  ctx.font='13px "JetBrains Mono",Consolas,monospace';ctx.fillStyle='#efe6ff';ctx.fillText('watch out for potholes and pigeons',W/2,94);ctx.globalAlpha=1;ctx.textAlign='left'}
  // HUD
  ctx.font='15px "JetBrains Mono",Consolas,monospace';ctx.textAlign='right';ctx.fillStyle='#7d6aa8';
  ctx.fillText('HI '+String(Math.max(hi,0)).padStart(5,'0'),W-110,36);ctx.fillStyle='#efe6ff';ctx.fillText(String(Math.floor(score)).padStart(5,'0'),W-30,36);ctx.textAlign='left';
@@ -139,7 +197,7 @@ function render(now){
    const lx=crash.fx+DW+DH+14,ly=G;ctx.fillStyle='#0b0716';ctx.strokeStyle='#ff8ad8';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect?ctx.roundRect(lx,ly-34,50,32,3):ctx.rect(lx,ly-34,50,32);ctx.fill();ctx.stroke();
    ctx.fillStyle='#c792ff';ctx.fillRect(lx-6,ly-2,62,2);ctx.fillStyle='#ff5f57';ctx.font='bold 11px monospace';ctx.fillText('ERR',lx+12,ly-14)}
   if(t>900){ctx.textAlign='center';ctx.font='bold 22px "JetBrains Mono",Consolas,monospace';ctx.fillStyle='#ff5f57';ctx.fillText('✗ DEPLOY FAILED',W/2,92);
-   ctx.font='14px "JetBrains Mono",Consolas,monospace';ctx.fillStyle='#efe6ff';ctx.fillText('build #'+Math.floor(score)+' crashed into a '+crash.by,W/2,118)}
+   ctx.font='14px "JetBrains Mono",Consolas,monospace';ctx.fillStyle='#efe6ff';ctx.fillText('build #'+Math.floor(score)+(crash.by==='pothole'?' fell into a pothole':' crashed into a '+crash.by),W/2,118)}
   if(t>1300){ctx.fillStyle='#c792ff';ctx.fillText('press SPACE or tap to redeploy'+((now/500|0)%2?' _':'  '),W/2,146)}
   ctx.textAlign='left'}
  // scanlines
